@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>피그마 → 코드 변환기</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <title>디자인 → 웹 미리보기</title>
+  <link rel="stylesheet" href="lib/atom-one-dark.min.css">
+  <script src="lib/highlight.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -38,9 +38,7 @@
       gap: 8px;
     }
 
-    .topbar-title span {
-      font-size: 18px;
-    }
+    .topbar-title span { font-size: 18px; }
 
     .api-row {
       display: flex;
@@ -70,9 +68,11 @@
       font-family: 'Courier New', monospace;
       color: #475569;
       background: #f8fafc;
+      transition: border-color 0.15s;
     }
 
     .api-input-wrap input:focus { outline: none; border-color: #7c3aed; background: #fff; }
+    .api-input-wrap input.error { border-color: #f87171; background: #fff5f5; }
 
     .api-toggle {
       position: absolute;
@@ -96,7 +96,7 @@
       grid-template-columns: 400px 1fr;
       gap: 16px;
       padding: 16px;
-      min-height: calc(100vh - 56px);
+      height: calc(100vh - 56px);
     }
 
     @media (max-width: 768px) {
@@ -116,11 +116,12 @@
     }
 
     .panel-header {
-      padding: 14px 16px;
+      padding: 10px 16px;
       border-bottom: 1px solid #f1f5f9;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
     }
 
     .panel-title {
@@ -133,8 +134,18 @@
       padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 12px;
       flex: 1;
+      min-height: 0;
+    }
+
+    .panel-inputs {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
     }
 
     /* ── Drop zone ── */
@@ -167,15 +178,13 @@
 
     .drop-zone input[type="file"] {
       position: absolute;
-      inset: 0;
+      width: 0;
+      height: 0;
       opacity: 0;
-      cursor: pointer;
+      pointer-events: none;
     }
 
-    .drop-icon {
-      font-size: 28px;
-      line-height: 1;
-    }
+    .drop-icon { font-size: 28px; line-height: 1; }
 
     .drop-text {
       font-size: 13px;
@@ -281,11 +290,37 @@
       align-items: center;
       justify-content: center;
       gap: 8px;
-      margin-top: auto;
+      flex-shrink: 0;
+      position: relative;
+      transition: background 0.15s;
     }
 
-    .btn-convert:hover { background: #6d28d9; }
-    .btn-convert:disabled { background: #c4b5fd; cursor: not-allowed; }
+    .btn-convert:hover:not(:disabled) { background: #6d28d9; }
+    .btn-convert:disabled {
+      background: #e2e8f0;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .btn-convert:disabled::after {
+      content: 'API 키를 먼저 입력하세요';
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 400;
+      padding: 5px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+    }
+
+    .btn-convert:disabled:hover::after { opacity: 1; }
 
     .spinner {
       width: 16px;
@@ -311,18 +346,31 @@
 
     .error-box.visible { display: block; }
 
-    /* ── Output panel ── */
-    .output-panel {
-      background: #1e1e2e;
-      border-color: #2d2d3f;
+    /* ── Output panel tabs ── */
+    .tab-wrap {
+      display: flex;
+      background: #f1f5f9;
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
     }
 
-    .output-panel .panel-header {
-      background: #16162a;
-      border-bottom-color: #2d2d3f;
+    .tab-btn {
+      padding: 5px 16px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      color: #94a3b8;
+      background: transparent;
     }
 
-    .output-panel .panel-title { color: #a78bfa; }
+    .tab-btn.active {
+      background: #fff;
+      color: #7c3aed;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
 
     .output-actions {
       display: flex;
@@ -331,30 +379,35 @@
 
     .btn-action {
       padding: 5px 12px;
-      border: 1px solid #3d3d5c;
+      border: 1px solid #e2e8f0;
       border-radius: 6px;
       font-size: 12px;
       font-weight: 500;
       cursor: pointer;
-      background: #2d2d3f;
-      color: #a78bfa;
+      background: #f8fafc;
+      color: #64748b;
     }
 
-    .btn-action:hover { background: #3d3d5c; }
+    .btn-action:hover { background: #f1f5f9; }
     .btn-action:disabled { opacity: 0.4; cursor: not-allowed; }
-    .btn-action.copied { color: #34d399; border-color: #34d399; }
+    .btn-action.copied { color: #059669; border-color: #6ee7b7; background: #f0fdf4; }
 
+    /* ── Preview iframe ── */
+    .preview-frame {
+      flex: 1;
+      border: none;
+      background: #fff;
+    }
+
+    /* ── Code wrap ── */
     .code-wrap {
       flex: 1;
       overflow: auto;
       padding: 16px;
+      background: #1e1e2e;
     }
 
-    .code-wrap pre {
-      margin: 0;
-      font-size: 13px;
-      line-height: 1.6;
-    }
+    .code-wrap pre { margin: 0; font-size: 13px; line-height: 1.6; }
 
     .code-wrap code {
       font-family: 'Fira Code', 'Courier New', monospace;
@@ -364,6 +417,7 @@
 
     .code-wrap .hljs { background: transparent; padding: 0; }
 
+    /* ── Empty output ── */
     .empty-output {
       flex: 1;
       display: flex;
@@ -371,7 +425,7 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
-      color: #4a4a6a;
+      color: #94a3b8;
       font-size: 14px;
       padding: 32px;
       text-align: center;
@@ -379,22 +433,20 @@
 
     .empty-output-icon { font-size: 36px; }
 
-    input[type="text"], input[type="password"] {
-      outline: none;
-    }
+    input[type="text"], input[type="password"] { outline: none; }
   </style>
 </head>
 <body>
 
 <div class="topbar">
   <div class="topbar-title">
-    <span>✦</span> 피그마 → 코드 변환기
+    <span>✦</span> 디자인 → 웹 미리보기
   </div>
   <div class="api-row">
     <span class="api-label">API Key</span>
     <div class="api-input-wrap">
       <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-..." autocomplete="off">
-      <button class="api-toggle" id="apiToggle" onclick="toggleApiVisibility()">👁</button>
+      <button class="api-toggle" onclick="toggleApiVisibility()">👁</button>
     </div>
   </div>
 </div>
@@ -407,51 +459,57 @@
     </div>
     <div class="panel-body">
 
-      <div class="drop-zone" id="dropZone"
-           ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)"
-           onclick="handleDropZoneClick(event)">
-        <input type="file" id="fileInput" accept="image/*" onchange="onFileSelect(event)">
-        <div id="dropContent">
-          <div class="drop-icon">🖼️</div>
-          <div class="drop-text">
-            <strong>클릭</strong>하거나 이미지를 드래그하세요<br>
-            <span style="font-size:12px">PNG, JPG, WEBP, GIF 지원</span>
+      <div class="panel-inputs">
+        <div class="drop-zone" id="dropZone"
+             ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)"
+             onclick="handleDropZoneClick(event)">
+          <input type="file" id="fileInput" accept="image/*" onchange="onFileSelect(event)">
+          <div id="dropContent">
+            <div class="drop-icon">🖼️</div>
+            <div class="drop-text">
+              <strong>클릭</strong>하거나 이미지를 드래그하세요<br>
+              <span style="font-size:12px">PNG, JPG, WEBP, GIF 지원</span>
+            </div>
           </div>
         </div>
-      </div>
 
-      <textarea id="textInput"
-                placeholder="화면 설명을 입력하세요 (선택사항)&#10;예: 로그인 폼, 상단에 로고, 이메일/비밀번호 입력창, 파란 로그인 버튼"></textarea>
+        <textarea id="textInput"
+                  placeholder="화면 설명을 입력하세요 (선택사항)&#10;예: 로그인 폼, 상단에 로고, 이메일/비밀번호 입력창, 파란 로그인 버튼"></textarea>
 
-      <div class="format-row">
-        <span class="format-label">출력 형식</span>
-        <div class="toggle-wrap">
-          <button class="toggle-btn active" id="btnHtml" onclick="setFormat('html')">HTML</button>
-          <button class="toggle-btn" id="btnReact" onclick="setFormat('react')">React</button>
+        <div class="format-row">
+          <span class="format-label">출력 형식</span>
+          <div class="toggle-wrap">
+            <button class="toggle-btn active" id="btnHtml" onclick="setFormat('html')">HTML</button>
+            <button class="toggle-btn" id="btnReact" onclick="setFormat('react')">React</button>
+          </div>
         </div>
-      </div>
 
-      <div class="error-box" id="errorBox"></div>
+        <div class="error-box" id="errorBox"></div>
+      </div>
 
       <button class="btn-convert" id="convertBtn" onclick="convert()">
-        <span id="btnLabel">코드 변환하기</span>
+        <span id="btnLabel">변환하기</span>
       </button>
 
     </div>
   </div>
 
-  <div class="panel output-panel" id="outputPanel">
+  <div class="panel" id="outputPanel">
     <div class="panel-header">
-      <span class="panel-title" id="outputTitle">결과 코드</span>
+      <div class="tab-wrap">
+        <button class="tab-btn active" id="tabPreview" onclick="showTab('preview')">미리보기</button>
+        <button class="tab-btn" id="tabCode" onclick="showTab('code')">코드</button>
+      </div>
       <div class="output-actions">
         <button class="btn-action" id="copyBtn" onclick="copyCode()" disabled>복사</button>
         <button class="btn-action" id="downloadBtn" onclick="downloadCode()" disabled>다운로드</button>
       </div>
     </div>
     <div id="emptyOutput" class="empty-output">
-      <div class="empty-output-icon">⌨️</div>
-      <div>이미지나 텍스트를 입력하고<br>변환 버튼을 눌러보세요</div>
+      <div class="empty-output-icon">🖥️</div>
+      <div>이미지나 텍스트를 입력하고<br>변환하면 여기서 바로 확인할 수 있어요</div>
     </div>
+    <iframe id="previewFrame" class="preview-frame" sandbox="allow-scripts allow-same-origin" style="display:none"></iframe>
     <div class="code-wrap" id="codeWrap" style="display:none">
       <pre><code id="codeBlock"></code></pre>
     </div>
@@ -460,22 +518,35 @@
 </div>
 
 <script>
-  const API_KEY_STORE = 'ftc_api_key';
+  const API_KEY_STORE = 'claude_api_key';
   let currentFormat = 'html';
   let currentImage = null;
   let generatedCode = '';
+  let currentTab = 'preview';
 
   const apiKeyInput = document.getElementById('apiKeyInput');
-  const saved = localStorage.getItem(API_KEY_STORE);
-  if (saved) apiKeyInput.value = saved;
+  const convertBtn = document.getElementById('convertBtn');
+
+  const savedKey = sessionStorage.getItem(API_KEY_STORE);
+  if (savedKey) {
+    apiKeyInput.value = savedKey;
+  } else {
+    convertBtn.disabled = true;
+  }
 
   apiKeyInput.addEventListener('input', () => {
-    localStorage.setItem(API_KEY_STORE, apiKeyInput.value);
+    const val = apiKeyInput.value.trim();
+    if (val) {
+      sessionStorage.setItem(API_KEY_STORE, val);
+      convertBtn.disabled = false;
+    } else {
+      sessionStorage.removeItem(API_KEY_STORE);
+      convertBtn.disabled = true;
+    }
   });
 
   function toggleApiVisibility() {
-    const input = document.getElementById('apiKeyInput');
-    input.type = input.type === 'password' ? 'text' : 'password';
+    apiKeyInput.type = apiKeyInput.type === 'password' ? 'text' : 'password';
   }
 
   function setFormat(fmt) {
@@ -486,6 +557,7 @@
 
   function handleDropZoneClick(e) {
     if (e.target.classList.contains('remove-img') || currentImage) return;
+    if (e.target.id === 'fileInput') return;
     document.getElementById('fileInput').click();
   }
 
@@ -519,10 +591,23 @@
     const reader = new FileReader();
     reader.onload = (e) => {
       const dataUrl = e.target.result;
-      const base64 = dataUrl.split(',')[1];
-      currentImage = { data: base64, type: file.type };
-      showPreview(dataUrl);
-      hideError();
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 1280;
+        let w = img.width, h = img.height;
+        if (w > MAX || h > MAX) {
+          if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+          else       { w = Math.round(w * MAX / h); h = MAX; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const resized = canvas.toDataURL('image/jpeg', 0.85);
+        currentImage = { data: resized.split(',')[1], type: 'image/jpeg' };
+        showPreview(resized);
+        hideError();
+      };
+      img.src = dataUrl;
     };
     reader.readAsDataURL(file);
   }
@@ -548,6 +633,22 @@
         <span style="font-size:12px">PNG, JPG, WEBP, GIF 지원</span>
       </div>
     `;
+  }
+
+  function showTab(tab) {
+    currentTab = tab;
+    document.getElementById('tabPreview').classList.toggle('active', tab === 'preview');
+    document.getElementById('tabCode').classList.toggle('active', tab === 'code');
+
+    if (!generatedCode) return;
+
+    if (tab === 'preview') {
+      document.getElementById('previewFrame').style.display = 'block';
+      document.getElementById('codeWrap').style.display = 'none';
+    } else {
+      document.getElementById('previewFrame').style.display = 'none';
+      document.getElementById('codeWrap').style.display = 'block';
+    }
   }
 
   function extractCode(text) {
@@ -578,30 +679,83 @@
     } else {
       const spinner = btn.querySelector('.spinner');
       if (spinner) spinner.remove();
-      label.textContent = '코드 변환하기';
+      label.textContent = '변환하기';
+      btn.disabled = !sessionStorage.getItem(API_KEY_STORE);
     }
   }
 
-  function displayCode(code) {
+  // 스트리밍 중 코드 탭에 실시간 표시
+  function streamChunk(raw) {
+    document.getElementById('emptyOutput').style.display = 'none';
+    document.getElementById('previewFrame').style.display = 'none';
+    document.getElementById('codeWrap').style.display = 'block';
+    document.getElementById('tabCode').classList.add('active');
+    document.getElementById('tabPreview').classList.remove('active');
+    const codeBlock = document.getElementById('codeBlock');
+    codeBlock.textContent = raw;
+    // 스크롤 하단 유지
+    const wrap = document.getElementById('codeWrap');
+    wrap.scrollTop = wrap.scrollHeight;
+  }
+
+  function buildReactPreview(code) {
+    // export default 제거 후 컴포넌트 이름 추출
+    const cleaned = code
+      .replace(/export\s+default\s+function\s+/g, 'function ')
+      .replace(/export\s+default\s+/g, '');
+
+    const nameMatch =
+      cleaned.match(/function\s+([A-Z][A-Za-z0-9]*)/) ||
+      cleaned.match(/const\s+([A-Z][A-Za-z0-9]*)\s*=/);
+    const componentName = nameMatch ? nameMatch[1] : 'App';
+
+    return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"><\/script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"><\/script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"><\/script>
+  <style>body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }</style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    ${cleaned}
+    ReactDOM.createRoot(document.getElementById('root')).render(<${componentName} />);
+  <\/script>
+</body>
+</html>`;
+  }
+
+  // 스트리밍 완료 후 하이라이팅 + iframe 렌더링
+  function finalizeResult(code) {
     generatedCode = code;
     const lang = currentFormat === 'html' ? 'xml' : 'javascript';
     const highlighted = hljs.highlight(code, { language: lang, ignoreIllegals: true }).value;
     document.getElementById('codeBlock').innerHTML = highlighted;
-    document.getElementById('emptyOutput').style.display = 'none';
-    document.getElementById('codeWrap').style.display = 'block';
-    document.getElementById('outputTitle').textContent =
-      currentFormat === 'html' ? 'HTML 코드' : 'React 컴포넌트';
+
+    const frame = document.getElementById('previewFrame');
+    frame.srcdoc = currentFormat === 'html' ? code : buildReactPreview(code);
+    frame.style.display = 'block';
+    document.getElementById('codeWrap').style.display = 'none';
+    document.getElementById('tabPreview').classList.add('active');
+    document.getElementById('tabCode').classList.remove('active');
+
     document.getElementById('copyBtn').disabled = false;
     document.getElementById('downloadBtn').disabled = false;
   }
 
   async function convert() {
-    const apiKey = document.getElementById('apiKeyInput').value.trim();
+    const apiKey = sessionStorage.getItem(API_KEY_STORE) || '';
     const text = document.getElementById('textInput').value.trim();
     hideError();
 
-    if (!apiKey) { showError('API 키를 입력해주세요.'); return; }
-    if (!currentImage && !text) { showError('이미지 또는 텍스트 설명을 입력해주세요.'); return; }
+    if (!currentImage && !text) {
+      showError('이미지 또는 텍스트 설명을 입력해주세요.');
+      return;
+    }
 
     setLoading(true);
 
@@ -609,22 +763,16 @@
     const system = `You are an expert frontend developer. Analyze the provided screenshot or description and generate clean, responsive ${isHtml ? 'HTML/CSS/JavaScript' : 'React'} code. Output only the code without explanation.`;
 
     const userContent = [];
-
     if (currentImage) {
       userContent.push({
         type: 'image',
         source: { type: 'base64', media_type: currentImage.type, data: currentImage.data }
       });
     }
-
     const instruction = isHtml
       ? 'Generate a complete, single-file HTML with embedded CSS and JS.'
       : 'Generate a single React functional component with inline styles or CSS-in-JS. Export as default.';
-
-    userContent.push({
-      type: 'text',
-      text: text ? `${text}\n\n${instruction}` : instruction
-    });
+    userContent.push({ type: 'text', text: text ? `${text}\n\n${instruction}` : instruction });
 
     try {
       const res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -633,11 +781,12 @@
           'Content-Type': 'application/json',
           'x-api-key': apiKey,
           'anthropic-version': '2023-06-01',
-          'anthropic-dangerous-allow-browser': 'true'
+          'anthropic-dangerous-direct-browser-access': 'true',
         },
         body: JSON.stringify({
           model: 'claude-sonnet-4-6',
-          max_tokens: 8192,
+          max_tokens: 4096,
+          stream: true,
           system,
           messages: [{ role: 'user', content: userContent }]
         })
@@ -645,16 +794,39 @@
 
       if (!res.ok) {
         let msg = `API 오류 (${res.status})`;
-        try {
-          const err = await res.json();
-          msg = err.error?.message || msg;
-        } catch(e) {}
+        try { const err = await res.json(); msg = err.error?.message || msg; } catch(e) {}
         throw new Error(msg);
       }
 
-      const data = await res.json();
-      const raw = data.content?.[0]?.text || '';
-      displayCode(extractCode(raw));
+      // SSE 스트림 파싱
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let rawText = '';
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop(); // 마지막 불완전한 줄은 다음 청크로
+
+        for (const line of lines) {
+          if (!line.startsWith('data: ')) continue;
+          const jsonStr = line.slice(6).trim();
+          if (jsonStr === '[DONE]') continue;
+          try {
+            const evt = JSON.parse(jsonStr);
+            if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') {
+              rawText += evt.delta.text;
+              streamChunk(rawText);
+            }
+          } catch(e) {}
+        }
+      }
+
+      finalizeResult(extractCode(rawText));
 
     } catch (err) {
       showError(err.message.includes('Failed to fetch')

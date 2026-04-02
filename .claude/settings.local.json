@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl -sL \"https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js\" -o /mnt/d/Github_Frontierall/snaptoweb-2603/lib/highlight.min.js)",
+      "Bash(curl -sL \"https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css\" -o /mnt/d/Github_Frontierall/snaptoweb-2603/lib/atom-one-dark.min.css)",
+      "Bash(curl -sL \"https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css\" -o /mnt/d/Github_Frontierall/snaptoweb-2603/lib/github-dark.min.css)",
+      "Bash(curl -sL \"https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/monokai-sublime.min.css\" -o /mnt/d/Github_Frontierall/snaptoweb-2603/lib/monokai-sublime.min.css)",
+      "Bash(curl -sL \"https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/night-owl.min.css\" -o /mnt/d/Github_Frontierall/snaptoweb-2603/lib/night-owl.min.css)"
+    ]
+  }
+}

@@ -13,11 +13,30 @@ Figma 디자인 스크린샷이나 화면 설명을 **HTML** 또는 **React** �
 
 ## 사용 방법
 
+### 1단계: 로컬 서버 실행 (필수)
+
+`index.html`을 파일로 직접 열면 CORS 오류가 발생합니다. 반드시 로컬 HTTP 서버를 통해 접근해야 합니다.
+
+**Python (별도 설치 불필요)**
+```bash
+cd snaptoweb-2603
+python3 -m http.server 8080
+```
+→ 브라우저에서 `http://localhost:8080` 접속
+
+**Node.js**
+```bash
+npx serve .
+```
+
+**VS Code**: Live Server 확장 설치 후 `index.html` 우클릭 → "Open with Live Server"
+
+### 2단계: 변환
+
 1. [Anthropic Console](https://console.anthropic.com/)에서 API 키를 발급받습니다.
-2. `index.html`을 브라우저에서 엽니다 (별도 서버 불필요).
-3. 상단 입력창에 API 키를 붙여넣습니다.
-4. 이미지를 업로드하거나 화면 설명을 텍스트로 입력합니다.
-5. 출력 형식(HTML / React)을 선택하고 **코드 변환하기** 버튼을 클릭합니다.
+2. 상단 입력창에 API 키를 붙여넣습니다.
+3. 이미지를 업로드하거나 화면 설명을 텍스트로 입력합니다.
+4. 출력 형식(HTML / React)을 선택하고 **코드 변환하기** 버튼을 클릭합니다.
 
 ## 파일 구조
 
